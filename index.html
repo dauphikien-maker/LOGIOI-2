@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>LOGIOI 2 — Nam Thành 1990</title>
+    <script type="module" crossorigin src="./assets/index-Dr16C_RX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DDqFvTDR.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="viewport"></canvas>
+
+      <!-- Top-left FPS, Draw-Call & LOD Pill -->
+      <div id="fps-pill" class="glass-pill" aria-label="Performance metrics">
+        <span class="fps-dot"></span>
+        <span id="fps-value">-- FPS</span>
+        <span class="pill-sep">·</span>
+        <span id="frame-ms">-- ms</span>
+        <span class="pill-sep">·</span>
+        <span id="draw-calls">-- draws</span>
+        <span class="pill-sep">·</span>
+        <span id="dpr-badge">DPR --</span>
+      </div>
+
+      <!-- Loading overlay (hidden cleanly at boot; matte-plum Loading Screen handles boot progress) -->
+      <div id="loading-banner" class="glass-panel" hidden>
+        <div class="spinner"></div>
+        <div>
+          <div class="loading-title">Loading Nam Thành 1990 Open World</div>
+          <div id="loading-detail" class="loading-sub">Streaming terrain, ./Train/ packs &amp; ./day1/ character...</div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast" hidden></div>
+
+      <!-- In-Game 3D Map Editor Floating Toolbar (B Key) -->
+      <div id="map-editor-bar" class="map-editor-bar glass-panel" hidden>
+        <span id="editor-selection-label" class="editor-sel-label">Click object to select</span>
+        <div class="editor-btn-group">
+          <button id="editor-btn-move" class="editor-btn active" type="button" title="Move Gizmo (1)">
+            [1] Move
+          </button>
+          <button id="editor-btn-rotate" class="editor-btn" type="button" title="Rotate Gizmo (2)">
+            [2] Rotate
+          </button>
+          <button id="editor-btn-scale" class="editor-btn" type="button" title="Scale Gizmo (3)">
+            [3] Scale
+          </button>
+          <button id="editor-btn-scope" class="editor-btn" type="button" title="Toggle selecting landmark sub-part vs whole group">
+            Select: Part
+          </button>
+          <span class="editor-sep"></span>
+          <select id="editor-add-select" class="editor-select" title="Spawn object 8m in front">
+            <option value="">+ Add Object...</option>
+          </select>
+          <button id="editor-btn-dup" class="editor-btn" type="button" title="Duplicate selected object (Ctrl+D)">
+            Copy
+          </button>
+          <button id="editor-btn-snap" class="editor-btn" type="button" title="Snap min.y onto ground (G)">
+            <kbd>G</kbd> Ground
+          </button>
+          <button id="editor-btn-delete" class="editor-btn editor-btn-danger" type="button" title="Hide &amp; Delete (Del)">
+            <kbd>Del</kbd> Delete
+          </button>
+          <button id="editor-btn-undo" class="editor-btn" type="button" title="Undo last action (Ctrl+Z)">
+            Ctrl+Z Undo
+          </button>
+          <button id="editor-btn-save" class="editor-btn editor-btn-save" type="button" title="Save permanently to nam_thanh_1990.json (Ctrl+S)">
+            Save Map
+          </button>
+          <button id="editor-btn-exit" class="editor-btn" type="button" title="Exit Map Editor (B)">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom-left Live Minimap & Compact Controls -->
+      <div class="bottom-left-stack">
+        <div class="minimap-card glass-panel" title="Click or press M for Fullscreen Map">
+          <canvas id="hud-minimap" width="184" height="184"></canvas>
+          <div id="minimap-district" class="minimap-district">Quận Bến Vàng</div>
+          <div class="minimap-hint"><kbd>M</kbd> Map</div>
+        </div>
+
+        <div id="controls-legend" class="glass-pill controls-legend">
+          <span class="ctrl-item"><kbd>WASD</kbd> Move/Drive</span>
+          <span class="ctrl-item"><kbd>E</kbd>/<kbd>F</kbd> Drive/Steal</span>
+          <span class="ctrl-item"><kbd>C</kbd> Paint</span>
+          <span class="ctrl-item"><kbd>P</kbd>/<kbd>↑</kbd> Phone</span>
+          <span class="ctrl-item"><kbd>1-4</kbd> Spawn Car</span>
+          <span class="ctrl-item"><kbd>Q</kbd> Seat</span>
+          <span class="ctrl-item"><kbd>V</kbd> Cam</span>
+          <span class="ctrl-item"><kbd>Space</kbd> Jump/Drift</span>
+          <span class="ctrl-item"><kbd>M</kbd> Map</span>
+          <span class="ctrl-item"><kbd>Tab</kbd> UI</span>
+        </div>
+      </div>
+
+      <!-- Vehicle Proximity Door Prompt (strict <= 2.3m) -->
+      <button id="vehicle-prompt" class="glass-pill vehicle-prompt" type="button" hidden>
+        <span id="vehicle-prompt-key" class="vehicle-prompt-action">[E] Lên ghế lái (Trái)</span>
+        <span class="pill-sep">·</span>
+        <span id="vehicle-prompt-name" class="vehicle-prompt-name">Sedan</span>
+      </button>
+
+      <!-- Driving Telemetry HUD -->
+      <div id="vehicle-hud" class="glass-panel vehicle-hud" hidden>
+        <div class="veh-hud-left">
+          <div id="veh-hud-name" class="veh-hud-name">Vehicle</div>
+          <div id="veh-hud-seat" class="veh-hud-seat">Ghế lái (Trái)</div>
+        </div>
+        <div class="veh-hud-speed-wrap">
+          <span id="veh-hud-speed" class="veh-hud-speed">0</span>
+          <span class="veh-hud-unit">km/h</span>
+          <span id="veh-hud-gear" class="veh-hud-badge" hidden>R</span>
+          <span id="veh-hud-drift" class="veh-hud-badge veh-hud-drift" hidden>DRIFT</span>
+        </div>
+        <div class="veh-hud-hints">
+          <button id="veh-btn-cam" class="hud-mini-btn" type="button"><kbd>V</kbd> <span id="veh-cam-label">Chase</span></button>
+          <button id="veh-btn-seat" class="hud-mini-btn" type="button"><kbd>Q</kbd> Seat</button>
+          <span class="veh-hint-pill"><kbd>Space</kbd> Drift</span>
+          <button id="veh-btn-exit" class="hud-mini-btn" type="button"><kbd>E</kbd> Exit</button>
+        </div>
+      </div>
+
+      <!-- Collapsed Panel Reopen Button -->
+      <button id="hud-reopen-btn" class="glass-pill reopen-btn" type="button" hidden title="Show Inspector (Tab)">
+        Inspector <kbd>Tab</kbd>
+      </button>
+
+      <!-- Right-side Collapsible Character & Map Inspector HUD -->
+      <aside id="hud-panel" class="glass-panel hud-panel" aria-label="Nam Thành 1990 Inspector">
+        <header class="hud-header">
+          <div>
+            <div class="hud-eyebrow">NAM THÀNH 1990 · 1/3 GTA5 SCALE</div>
+            <h1 class="hud-title">World &amp; Character Lab</h1>
+          </div>
+          <button id="hud-collapse-btn" class="icon-btn" type="button" title="Collapse UI (Tab)">
+            ✕
+          </button>
+        </header>
+
+        <div class="hud-body">
+          <!-- Location, Mode & Time of Day -->
+          <section class="hud-section">
+            <div class="section-header">
+              <h2>World &amp; Time</h2>
+              <span id="hud-mode-badge" class="tag tag-jade">Character</span>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-row">
+                <span class="stat-label">District</span>
+                <strong id="hud-district" class="district-readout">Quận Bến Vàng</strong>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Coords (X, Y, Z)</span>
+                <code id="hud-coords" class="coords-readout">42.00, 2.50, 48.00</code>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Time of Day</span>
+                <div id="tod-buttons" class="tod-group">
+                  <button type="button" class="tod-btn active" data-tod="morning">Morning</button>
+                  <button type="button" class="tod-btn" data-tod="noon">Noon</button>
+                  <button type="button" class="tod-btn" data-tod="sunset">Sunset</button>
+                  <button type="button" class="tod-btn" data-tod="night">Night</button>
+                </div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Graphics Preset</span>
+                <div id="gfx-buttons" class="tod-group gfx-group">
+                  <button type="button" class="tod-btn" data-gfx="very_low">V.Low</button>
+                  <button type="button" class="tod-btn" data-gfx="low">Low</button>
+                  <button type="button" class="tod-btn active" data-gfx="medium">Med</button>
+                  <button type="button" class="tod-btn" data-gfx="high">High</button>
+                </div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Render Dist <span id="hud-chunk-value" class="muted-val">220m</span></span>
+                <input id="hud-chunk-slider" type="range" min="50" max="400" step="10" value="220" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Character Status -->
+          <section class="hud-section">
+            <div class="section-header">
+              <h2>Male_Casual</h2>
+              <span id="hud-active-anim" class="tag tag-warm">Idle_Loop</span>
+            </div>
+            <div class="stat-grid">
+              <div class="anim-badge-wrap">
+                <span class="stat-label">Anim Speed <span id="anim-speed-value" class="muted-val">1.00x</span></span>
+                <button id="hud-resume-btn" class="mini-btn" type="button" hidden>Resume Locomotion</button>
+              </div>
+              <input id="anim-speed-slider" type="range" min="0.1" max="2.5" step="0.05" value="1.0" />
+            </div>
+          </section>
+
+          <!-- Animation Library -->
+          <section class="hud-section anim-section">
+            <div class="section-header">
+              <h2>Animations</h2>
+              <span id="anim-count-badge" class="tag">0 clips</span>
+            </div>
+            <div class="search-wrap">
+              <input
+                id="anim-search"
+                type="search"
+                placeholder="Search animations (Dance, Walk, Punch)..."
+                autocomplete="off"
+              />
+            </div>
+            <div id="anim-source-note" class="source-note">Scanning ./day1/...</div>
+            <ul id="anim-list" class="anim-list" role="listbox" aria-label="Available animations"></ul>
+          </section>
+
+          <!-- Quick Spawn Vehicle (Console: spawnCar('super_car') | Keys: 1-4) -->
+          <section class="hud-section">
+            <div class="section-header">
+              <h2>Spawn Vehicle</h2>
+              <span class="tag tag-jade">Keys 1-4</span>
+            </div>
+            <div class="spawn-veh-row">
+              <select id="spawn-vehicle-select" class="hud-select" aria-label="Select vehicle to spawn">
+                <option value="sedan_2005">[1] Sedan Han66 (2005)</option>
+                <option value="blind_van">[2] Blind Van PSX</option>
+                <option value="l300_pickup">[3] L300 Pickup</option>
+                <option value="super_car">[4] Super Car GT</option>
+                <option value="vario_scooter">Vario 150 Scooter</option>
+                <option value="Vehicle/Car1">Sedan Classic 1</option>
+                <option value="Vehicle/Car2">Compact Car 2</option>
+                <option value="Vehicle/SportsCar">Sport Coupe A</option>
+                <option value="Vehicle/SportsCar2">Sport Coupe B</option>
+                <option value="Vehicle/SUV">SUV Cruiser</option>
+                <option value="Vehicle/TaxiCar">Taxi Sedan (Train)</option>
+                <option value="Transport/Taxi">Taxi Cab (Public Pack)</option>
+                <option value="Vehicle/CopCar">Police Patrol Car</option>
+                <option value="Transport/Bus">City Bus</option>
+                <option value="Transport/SchoolBus">School Bus</option>
+                <option value="Transport/Ambulance">Ambulance</option>
+                <option value="Transport/Bicycle">Road Bicycle</option>
+                <option value="Transport/SquareFrameBicycle">Square Frame Bicycle</option>
+              </select>
+              <button id="btn-spawn-vehicle" class="hud-btn hud-btn-primary" type="button">Spawn</button>
+            </div>
+          </section>
+
+          <!-- Map Tools -->
+          <section class="hud-section">
+            <div class="section-header">
+              <h2>Map Tools</h2>
+              <span id="map-file-badge" class="tag tag-jade">nam_thanh_1990.json</span>
+            </div>
+            <div class="map-meta-row">
+              <span>POIs &amp; Chunks</span>
+              <strong id="map-object-count">0 POIs</strong>
+            </div>
+            <div class="btn-grid">
+              <button id="btn-open-map" class="hud-btn" type="button">Open Map (M)</button>
+              <button id="btn-edit-map" class="hud-btn" type="button">Edit Map (B)</button>
+              <button id="btn-toggle-fly" class="hud-btn" type="button">Free-Fly (F)</button>
+              <button id="btn-drop-player" class="hud-btn" type="button">Drop Here (G)</button>
+              <button id="btn-copy-coords" class="hud-btn" type="button">Copy Coords</button>
+              <button id="btn-reset-pos" class="hud-btn" type="button">Reset Spawn</button>
+              <button id="btn-reload-map" class="hud-btn" type="button">Reload Map</button>
+              <button id="btn-toggle-touch" class="hud-btn" type="button">Touch UI</button>
+              <button id="btn-export-map" class="hud-btn hud-btn-primary span-2" type="button">
+                Export JSON
+              </button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Responsive Mobile / Touch Controls Overlay -->
+      <div id="touch-controls" class="touch-controls" hidden aria-label="Touch controls">
+        <div id="touch-joystick" class="touch-joystick">
+          <div id="touch-stick-ring" class="touch-stick-ring"></div>
+          <div id="touch-stick-knob" class="touch-stick-knob"></div>
+        </div>
+        <div id="touch-foot-actions" class="touch-actions">
+          <button id="touch-enter-veh" class="touch-action-btn touch-action-enter" type="button" hidden>ENTER</button>
+          <button id="touch-map" class="touch-action-btn" type="button">MAP</button>
+          <button id="touch-sprint" class="touch-action-btn" type="button">RUN</button>
+          <button id="touch-jump" class="touch-action-btn touch-action-primary" type="button">JUMP</button>
+        </div>
+        <div id="touch-drive-actions" class="touch-actions" hidden>
+          <button id="touch-drive-cam" class="touch-action-btn" type="button">CAM</button>
+          <button id="touch-drive-seat" class="touch-action-btn" type="button">SEAT</button>
+          <button id="touch-drive-exit" class="touch-action-btn" type="button">EXIT</button>
+          <button id="touch-drive-drift" class="touch-action-btn" type="button">DRIFT</button>
+          <button id="touch-drive-brake" class="touch-action-btn" type="button">REV</button>
+          <button id="touch-drive-gas" class="touch-action-btn touch-action-primary" type="button">GAS</button>
+        </div>
+      </div>
+
+      <!-- GTA 5-Style Fullscreen Interactive Map Overlay (M Key) -->
+      <div id="gta-map-overlay" class="gta-map-overlay" hidden>
+        <div class="gta-map-frame glass-panel">
+          <div class="gta-map-topbar">
+            <div>
+              <div class="hud-eyebrow">ĐẢO NAM THÀNH (16 KM²) &amp; ĐẢO HÒN MÙ (1 KM²)</div>
+              <h2 class="gta-map-title">Bản Đồ Nam Thành 1990 — Click anywhere to Fast Travel</h2>
+            </div>
+            <div id="gta-map-filters" class="gta-map-filters"></div>
+            <div class="gta-map-actions">
+              <button id="gta-map-audit" class="hud-btn" type="button">Road Audit Overlay</button>
+              <button id="gta-map-reset" class="hud-btn" type="button">Reset View</button>
+              <button id="gta-map-close" class="icon-btn" type="button" title="Close Map (M)">✕</button>
+            </div>
+          </div>
+          <div class="gta-map-canvas-wrap">
+            <canvas id="gta-map-canvas"></canvas>
+            <div id="gta-map-tooltip" class="gta-map-tooltip" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

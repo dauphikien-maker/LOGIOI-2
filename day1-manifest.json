@@ -1,0 +1,42 @@
+{
+  "characterUrl": "/day1/Male_Casual.fbx",
+  "animationRoot": "Universal Animation Library[Standard]",
+  "animations": [
+    {
+      "name": "UAL1_Standard_RM.fbx",
+      "stem": "UAL1_Standard_RM",
+      "ext": ".fbx",
+      "relativePath": "Universal Animation Library[Standard]/Unity/UAL1_Standard_RM.fbx",
+      "url": "/day1/Universal%20Animation%20Library%5BStandard%5D/Unity/UAL1_Standard_RM.fbx",
+      "sizeBytes": 23767852,
+      "isRootMotion": true
+    },
+    {
+      "name": "UAL1_Standard.fbx",
+      "stem": "UAL1_Standard",
+      "ext": ".fbx",
+      "relativePath": "Universal Animation Library[Standard]/Unity/UAL1_Standard.fbx",
+      "url": "/day1/Universal%20Animation%20Library%5BStandard%5D/Unity/UAL1_Standard.fbx",
+      "sizeBytes": 23754684,
+      "isRootMotion": false
+    },
+    {
+      "name": "UAL1_Standard_RM.glb",
+      "stem": "UAL1_Standard_RM",
+      "ext": ".glb",
+      "relativePath": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard_RM.glb",
+      "url": "/day1/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard_RM.glb",
+      "sizeBytes": 7620504,
+      "isRootMotion": true
+    },
+    {
+      "name": "UAL1_Standard.glb",
+      "stem": "UAL1_Standard",
+      "ext": ".glb",
+      "relativePath": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
+      "url": "/day1/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+      "sizeBytes": 7618436,
+      "isRootMotion": false
+    }
+  ]
+}
